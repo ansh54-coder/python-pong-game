@@ -1,0 +1,136 @@
+import pygame
+import sys
+import random
+
+# Initialize pygame
+pygame.init()
+
+# Constants
+WIDTH, HEIGHT = 800, 600
+PADDLE_WIDTH, PADDLE_HEIGHT = 15, 100
+BALL_SIZE = 15
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
+BLUE = (0, 0, 255)
+RED = (255, 0, 0)
+FPS = 60
+
+# Create the game window
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Pong Game")
+clock = pygame.time.Clock()
+
+# Game objects
+class Paddle:
+    def __init__(self, x, y):
+        self.rect = pygame.Rect(x, y, PADDLE_WIDTH, PADDLE_HEIGHT)
+        self.speed = 7
+        self.score = 0
+    
+    def move(self, up=True):
+        if up:
+            self.rect.y -= self.speed
+        else:
+            self.rect.y += self.speed
+        
+        # Keep paddle on screen
+        if self.rect.top < 0:
+            self.rect.top = 0
+        if self.rect.bottom > HEIGHT:
+            self.rect.bottom = HEIGHT
+    
+    def draw(self):
+        pygame.draw.rect(screen, WHITE, self.rect)
+
+class Ball:
+    def __init__(self):
+        self.reset()
+    
+    def reset(self):
+        self.rect = pygame.Rect(WIDTH // 2 - BALL_SIZE // 2, HEIGHT // 2 - BALL_SIZE // 2, BALL_SIZE, BALL_SIZE)
+        self.dx = random.choice([-4, 4])
+        self.dy = random.choice([-3, 3])
+    
+    def move(self):
+        self.rect.x += self.dx
+        self.rect.y += self.dy
+        
+        # Bounce off top and bottom
+        if self.rect.top <= 0 or self.rect.bottom >= HEIGHT:
+            self.dy *= -1
+        
+        # Reset ball if it goes out of bounds
+        if self.rect.left <= 0:
+            player2.score += 1
+            self.reset()
+        elif self.rect.right >= WIDTH:
+            player1.score += 1
+            self.reset()
+    
+    def draw(self):
+        pygame.draw.ellipse(screen, WHITE, self.rect)
+    
+    def check_collision(self, paddle):
+        if self.rect.colliderect(paddle.rect):
+            self.dx *= -1
+            # Add some randomness to the bounce
+            self.dy = random.randint(-4, 4)
+
+# Create game objects
+player1 = Paddle(20, HEIGHT // 2 - PADDLE_HEIGHT // 2)
+player2 = Paddle(WIDTH - 20 - PADDLE_WIDTH, HEIGHT // 2 - PADDLE_HEIGHT // 2)
+ball = Ball()
+
+# Font for score display
+font = pygame.font.Font(None, 74)
+
+# Game loop
+while True:
+    # Handle events
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+    
+    # Get keyboard input
+    keys = pygame.key.get_pressed()
+    
+    # Player 1 controls (W/S keys)
+    if keys[pygame.K_w]:
+        player1.move(up=True)
+    if keys[pygame.K_s]:
+        player1.move(up=False)
+    
+    # Player 2 controls (Up/Down arrows)
+    if keys[pygame.K_UP]:
+        player2.move(up=True)
+    if keys[pygame.K_DOWN]:
+        player2.move(up=False)
+    
+    # Move ball
+    ball.move()
+    
+    # Check collisions
+    ball.check_collision(player1)
+    ball.check_collision(player2)
+    
+    # Drawing
+    screen.fill(BLACK)
+    
+    # Draw center line
+    pygame.draw.aaline(screen, WHITE, (WIDTH // 2, 0), (WIDTH // 2, HEIGHT))
+    
+    # Draw objects
+    player1.draw()
+    player2.draw()
+    ball.draw()
+    
+    # Draw scores
+    player1_text = font.render(str(player1.score), True, BLUE)
+    player2_text = font.render(str(player2.score), True, RED)
+    screen.blit(player1_text, (WIDTH // 4, 20))
+    screen.blit(player2_text, (3 * WIDTH // 4, 20))
+    
+    # Update display
+    pygame.display.flip()
+    clock.tick(FPS)
